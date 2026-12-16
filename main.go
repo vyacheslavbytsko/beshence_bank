@@ -46,25 +46,7 @@ func main() {
 		auth.TokenTypeAccess,
 	)
 
-	router := gin.Default()
-
-	router.Use(cors.New(cors.Config{
-		AllowAllOrigins: true,
-		AllowMethods:    []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
-		AllowHeaders:    []string{"*"},
-		MaxAge:          24 * time.Hour,
-	}))
-
-	dependencies := api.NewDependencies(
-		db,
-		refreshJWT,
-		accessJWT,
-	)
-
-	versionedEndpoints := versioning.GetVersionedEndpoints(dependencies)
-
-	apiRoute := router.Group("/api")
-	versioning.RegisterVersionedRoutes(apiRoute, versionedEndpoints)
+	router := newRouter(api.NewDependencies(db, refreshJWT, accessJWT))
 
 	port := os.Getenv("BANK_PORT")
 
@@ -105,4 +87,16 @@ func main() {
 	} else {
 		log.Fatal(router.Run(":" + port))
 	}
+}
+
+func newRouter(deps *api.Dependencies) *gin.Engine {
+	router := gin.Default()
+	router.Use(cors.New(cors.Config{
+		AllowAllOrigins: true,
+		AllowMethods:    []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
+		AllowHeaders:    []string{"Authorization", "Content-Type", versioning.HeaderAPIVersion, "Idempotency-Key"},
+		MaxAge:          24 * time.Hour,
+	}))
+	versioning.RegisterVersionedRoutes(router.Group("/api"), versioning.GetVersionedEndpoints(deps))
+	return router
 }

@@ -79,6 +79,7 @@ func LoginV1(deps *api.Dependencies) gin.HandlerFunc {
 			return
 		}
 
+		c.Header("Cache-Control", "no-store")
 		c.JSON(http.StatusOK, gin.H{
 			"err":           "0",
 			"id":            account.ID,

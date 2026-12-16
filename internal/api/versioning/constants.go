@@ -30,7 +30,6 @@ func GetVersionedEndpoints(deps *api.Dependencies) VersionedEndpoints {
 				"/pk":                    misc.GetPublicKeysV1(deps),
 				"/ca":                    misc.GetCAV1(deps),
 				"/auth/me":               auth.RequireAuth(deps.AccessJWTManager, deps.DB, authend.MeV1(deps)),
-				"/auth/refresh":          auth.RequireAuth(deps.RefreshJWTManager, deps.DB, authend.RefreshV1(deps)),
 				"/vaults":                auth.RequireAuth(deps.AccessJWTManager, deps.DB, bank.VaultsV1(deps)),
 				"/vault/:vaultId/chains": auth.RequireAuth(deps.AccessJWTManager, deps.DB, bank.ChainsV1(deps)),
 				"/vault/:vaultId/" +
@@ -42,6 +41,7 @@ func GetVersionedEndpoints(deps *api.Dependencies) VersionedEndpoints {
 				//"/ca":                   misc.PostCAV1(deps),
 				"/auth/register":        authend.RegisterV1(deps),
 				"/auth/login":           authend.LoginV1(deps),
+				"/auth/refresh":         auth.RequireAuth(deps.RefreshJWTManager, deps.DB, authend.RefreshV1(deps)),
 				"/vault":                auth.RequireAuth(deps.AccessJWTManager, deps.DB, bank.CreateVaultV1(deps)),
 				"/vault/:vaultId/chain": auth.RequireAuth(deps.AccessJWTManager, deps.DB, bank.CreateChainV1(deps)),
 				"/vault/:vaultId/" +

@@ -36,15 +36,14 @@ func NewJWTManager(secret string, ttl time.Duration, tokenType TokenType) *JWT {
 	}
 }
 
-func (m *JWT) GenerateToken(sessionID uuid.UUID, accountID uuid.UUID, refreshTokenID uuid.UUID) (string, error) {
-	now := time.Now().UTC()
-	expiresAt := now.Add(m.ttl)
+func (m *JWT) generateToken(sessionID, accountID, refreshTokenID uuid.UUID, issuedAt time.Time) (string, error) {
+	expiresAt := issuedAt.Add(m.ttl)
 
 	claims := jwt.MapClaims{
 		"sub": sessionID.String(),
 		"aid": accountID.String(),
 		"typ": string(m.tokenType),
-		"iat": now.Unix(),
+		"iat": issuedAt.Unix(),
 		"exp": expiresAt.Unix(),
 	}
 

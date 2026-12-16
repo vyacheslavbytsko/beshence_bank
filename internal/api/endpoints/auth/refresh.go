@@ -8,8 +8,26 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
+
+func refreshRequestKey(headers http.Header) (uuid.UUID, bool) {
+	values := headers.Values("Idempotency-Key")
+	if len(values) != 1 {
+		return uuid.Nil, false
+	}
+	// Accept either a quoted HTTP field string or a bare UUID.
+	value := values[0]
+	if len(value) == 38 && value[0] == '"' && value[37] == '"' {
+		value = value[1:37]
+	}
+	if len(value) != 36 {
+		return uuid.Nil, false
+	}
+	key, err := uuid.Parse(value)
+	return key, err == nil && key.Version() == 4 && key.Variant() == uuid.RFC4122
+}
 
 func RefreshV1(deps *api.Dependencies) gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -30,7 +48,7 @@ func RefreshV1(deps *api.Dependencies) gin.HandlerFunc {
 			return
 		}
 
-		sessionID, tokenRefreshTokenID, ok := auth.GetCurrentSession(c)
+		sessionID, refreshTokenID, ok := auth.GetCurrentSession(c)
 		if !ok {
 			c.JSON(http.StatusUnauthorized, gin.H{
 				"err":    "UNAUTHORIZED",
@@ -39,27 +57,11 @@ func RefreshV1(deps *api.Dependencies) gin.HandlerFunc {
 			return
 		}
 
-		var session models.Session
-		if err := deps.DB.Where("id = ? AND account_id = ?", sessionID, accountID).First(&session).Error; err != nil {
-			if errors.Is(err, gorm.ErrRecordNotFound) {
-				c.JSON(http.StatusUnauthorized, gin.H{
-					"err":    "UNAUTHORIZED",
-					"errmsg": "invalid session",
-				})
-				return
-			}
-
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"err":    "UNKNOWN",
-				"errmsg": "failed to load session",
-			})
-			return
-		}
-
-		if session.RefreshTokenID != tokenRefreshTokenID {
-			c.JSON(http.StatusUnauthorized, gin.H{
-				"err":    "UNAUTHORIZED",
-				"errmsg": "refresh token is no longer valid",
+		requestKey, ok := refreshRequestKey(c.Request.Header)
+		if !ok {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"err":    "INVALID_IDEMPOTENCY_KEY",
+				"errmsg": "Idempotency-Key must be a UUIDv4",
 			})
 			return
 		}
@@ -82,7 +84,10 @@ func RefreshV1(deps *api.Dependencies) gin.HandlerFunc {
 			return
 		}
 
-		tokens, err := auth.IssueTokenPairForExistingSession(deps.DB, deps.RefreshJWTManager, deps.AccessJWTManager, account, session, tokenRefreshTokenID)
+		tokens, err := auth.IssueTokenPairForExistingSession(
+			deps.DB, deps.RefreshJWTManager, deps.AccessJWTManager,
+			accountID, sessionID, refreshTokenID, requestKey,
+		)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				c.JSON(http.StatusUnauthorized, gin.H{
@@ -99,6 +104,7 @@ func RefreshV1(deps *api.Dependencies) gin.HandlerFunc {
 			return
 		}
 
+		c.Header("Cache-Control", "no-store")
 		c.JSON(http.StatusOK, gin.H{
 			"err":           "0",
 			"id":            account.ID,

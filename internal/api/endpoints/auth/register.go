@@ -75,6 +75,7 @@ func RegisterV1(deps *api.Dependencies) gin.HandlerFunc {
 			return
 		}
 
+		c.Header("Cache-Control", "no-store")
 		c.JSON(http.StatusCreated, gin.H{
 			"err":           "0",
 			"id":            account.ID,
