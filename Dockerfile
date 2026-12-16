@@ -1,4 +1,4 @@
-FROM golang:1.26 AS builder
+FROM golang:alpine AS builder
 
 WORKDIR /usr/src/app
 
@@ -12,7 +12,7 @@ RUN CGO_ENABLED=0 \
     GOARCH=$TARGETARCH \
     go build -v -o /usr/local/bin/bank .
 
-FROM alpine:3.23.3
+FROM alpine:latest
 
 WORKDIR /usr/local/bin
 
