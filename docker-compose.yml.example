@@ -11,5 +11,4 @@ services:
       BANK_REFRESH_JWT_TTL_SECONDS: ${BANK_REFRESH_JWT_TTL_SECONDS}
       BANK_ACCESS_JWT_TTL_SECONDS: ${BANK_ACCESS_JWT_TTL_SECONDS}
       BANK_PUBLIC_URLS: ${BANK_PUBLIC_URLS}
-    network_mode: "host"
     restart: unless-stopped
