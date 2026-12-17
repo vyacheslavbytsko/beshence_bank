@@ -9,9 +9,6 @@ func setTestEnvironment(t *testing.T) {
 	t.Setenv("BANK_ADMIN_HOST", "127.0.0.1")
 	t.Setenv("BANK_ADMIN_PORT", "27461")
 	t.Setenv("BANK_DATABASE_URL", "postgres://localhost/bank")
-	t.Setenv("BANK_JWT_SECRET", "test-secret")
-	t.Setenv("BANK_ACCESS_JWT_TTL_SECONDS", "60")
-	t.Setenv("BANK_REFRESH_JWT_TTL_SECONDS", "3600")
 }
 
 func TestHosts(t *testing.T) {

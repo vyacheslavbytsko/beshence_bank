@@ -6,36 +6,27 @@ import (
 	"os"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/joho/godotenv"
 )
 
 var (
-	ErrHostRequired          = errors.New("BANK_HOST is required")
-	ErrPortRequired          = errors.New("BANK_PORT is required")
-	ErrPortInvalid           = errors.New("BANK_PORT must be an integer from 1 to 65535")
-	ErrAdminHostRequired     = errors.New("BANK_ADMIN_HOST is required")
-	ErrAdminPortRequired     = errors.New("BANK_ADMIN_PORT is required")
-	ErrAdminPortInvalid      = errors.New("BANK_ADMIN_PORT must be an integer from 1 to 65535")
-	ErrDatabaseURLRequired   = errors.New("BANK_DATABASE_URL is required")
-	ErrDatabaseURLInvalid    = errors.New("BANK_DATABASE_URL is invalid")
-	ErrJWTSecretRequired     = errors.New("BANK_JWT_SECRET is required")
-	ErrRefreshJWTTTLRequired = errors.New("BANK_REFRESH_JWT_TTL_SECONDS is required")
-	ErrAccessJWTTTLRequired  = errors.New("BANK_ACCESS_JWT_TTL_SECONDS is required")
-	ErrRefreshJWTTTLInvalid  = errors.New("BANK_REFRESH_JWT_TTL_SECONDS must be a positive integer")
-	ErrAccessJWTTTLInvalid   = errors.New("BANK_ACCESS_JWT_TTL_SECONDS must be a positive integer")
+	ErrHostRequired        = errors.New("BANK_HOST is required")
+	ErrPortRequired        = errors.New("BANK_PORT is required")
+	ErrPortInvalid         = errors.New("BANK_PORT must be an integer from 1 to 65535")
+	ErrAdminHostRequired   = errors.New("BANK_ADMIN_HOST is required")
+	ErrAdminPortRequired   = errors.New("BANK_ADMIN_PORT is required")
+	ErrAdminPortInvalid    = errors.New("BANK_ADMIN_PORT must be an integer from 1 to 65535")
+	ErrDatabaseURLRequired = errors.New("BANK_DATABASE_URL is required")
+	ErrDatabaseURLInvalid  = errors.New("BANK_DATABASE_URL is invalid")
 )
 
 type Env struct {
-	Host                 string
-	Port                 int
-	AdminHost            string
-	AdminPort            int
-	DatabaseURL          string
-	JWTSecret            string
-	AccessJWTTTLSeconds  time.Duration
-	RefreshJWTTTLSeconds time.Duration
+	Host        string
+	Port        int
+	AdminHost   string
+	AdminPort   int
+	DatabaseURL string
 }
 
 func Load() (Env, error) {
@@ -44,34 +35,6 @@ func Load() (Env, error) {
 	databaseUrl, err := resolveDatabaseURL()
 	if err != nil {
 		return Env{}, err
-	}
-
-	jwtSecret := os.Getenv("BANK_JWT_SECRET")
-	if jwtSecret == "" {
-		return Env{}, ErrJWTSecretRequired
-	}
-	if jwtSecret == "change_me_to_a_long_random_secret" {
-		return Env{}, ErrJWTSecretRequired
-	}
-
-	accessJWTTTLRaw := os.Getenv("BANK_ACCESS_JWT_TTL_SECONDS")
-	if accessJWTTTLRaw == "" {
-		return Env{}, ErrAccessJWTTTLRequired
-	}
-
-	accessJWTTTLSeconds, err := strconv.Atoi(accessJWTTTLRaw)
-	if err != nil || accessJWTTTLSeconds <= 0 {
-		return Env{}, ErrAccessJWTTTLInvalid
-	}
-
-	refreshJWTTTLRaw := os.Getenv("BANK_REFRESH_JWT_TTL_SECONDS")
-	if refreshJWTTTLRaw == "" {
-		return Env{}, ErrRefreshJWTTTLRequired
-	}
-
-	refreshJWTTTLSeconds, err := strconv.Atoi(refreshJWTTTLRaw)
-	if err != nil || refreshJWTTTLSeconds <= 0 {
-		return Env{}, ErrRefreshJWTTTLInvalid
 	}
 
 	host := strings.TrimSpace(os.Getenv("BANK_HOST"))
@@ -93,14 +56,11 @@ func Load() (Env, error) {
 	}
 
 	return Env{
-		Host:                 host,
-		Port:                 port,
-		AdminHost:            adminHost,
-		AdminPort:            adminPort,
-		DatabaseURL:          databaseUrl,
-		JWTSecret:            jwtSecret,
-		AccessJWTTTLSeconds:  time.Duration(accessJWTTTLSeconds) * time.Second,
-		RefreshJWTTTLSeconds: time.Duration(refreshJWTTTLSeconds) * time.Second,
+		Host:        host,
+		Port:        port,
+		AdminHost:   adminHost,
+		AdminPort:   adminPort,
+		DatabaseURL: databaseUrl,
 	}, nil
 }
 

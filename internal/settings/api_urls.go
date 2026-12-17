@@ -1,10 +1,19 @@
 package settings
 
 import (
-	"os"
+	"bank/internal/database/models"
+	"encoding/json"
+	"errors"
 	"slices"
 	"strings"
 	"sync"
+
+	"gorm.io/gorm"
+)
+
+const (
+	SettingPublicURLs = "bank_public_urls"
+	gatewayURL        = "gateway://gateway.beshence.com"
 )
 
 var (
@@ -12,92 +21,37 @@ var (
 	apiMutex sync.RWMutex
 )
 
-func InitAPIUrls(port string) {
-	urls := make([]string, 0)
-
-	/*publishLocalIPs := os.Getenv("BANK_PUBLISH_LOCAL_IPS")
-	publishLocalIPsBool := true
-	if publishLocalIPs == "false" || publishLocalIPs == "0" {
-		publishLocalIPsBool = false
+func InitAPIUrls(db *gorm.DB) error {
+	var row models.Setting
+	result := db.Where("key = ?", SettingPublicURLs).Limit(1).Find(&row)
+	if result.Error != nil {
+		return result.Error
 	}
 
-	disableTls := os.Getenv("BANK_DISABLE_TLS")
-	disableTlsBool := false
-	if disableTls == "true" || disableTls == "1" {
-		disableTlsBool = true
-	}
-
-	var scheme string
-	if disableTlsBool {
-		scheme = "http://"
-	} else {
-		scheme = "https://"
-	}
-
-	if publishLocalIPsBool {
-		// localhost
-		urls = append(urls, scheme+"127.0.0.1:"+port+"/api")
-		urls = append(urls, scheme+"localhost:"+port+"/api")
-
-		// local IPs
-		ifaces, err := net.Interfaces()
-		if err == nil {
-			for _, iface := range ifaces {
-				addrs, err := iface.Addrs()
-				if err != nil {
-					continue
-				}
-
-				for _, addr := range addrs {
-					ip, _, err := net.ParseCIDR(addr.String())
-					if err != nil {
-						continue
-					}
-
-					ipv4 := ip.To4()
-					if ipv4 == nil {
-						continue
-					}
-
-					url := scheme + ipv4.String() + ":" + port + "/api"
-
-					if !contains(urls, url) {
-						urls = append(urls, url)
-					}
-				}
-			}
+	var public []string
+	if result.RowsAffected != 0 {
+		if err := json.Unmarshal([]byte(row.Value), &public); err != nil || public == nil {
+			return errors.New("bank_public_urls must be a JSON array of strings")
 		}
-	}*/
+	}
 
-	// from environment
-	envUrls := os.Getenv("BANK_PUBLIC_URLS")
-
-	for url := range strings.SplitSeq(envUrls, ",") {
-		url = strings.TrimSpace(url)
-
-		if url != "" && !contains(urls, url) {
+	urls := make([]string, 0, len(public)+1)
+	for _, raw := range public {
+		url := strings.TrimSpace(raw)
+		if url != "" && url != gatewayURL && !slices.Contains(urls, url) {
 			urls = append(urls, url)
 		}
 	}
-
-	urls = append(urls, "gateway://gateway.beshence.com")
+	urls = append(urls, gatewayURL)
 
 	apiMutex.Lock()
-	defer apiMutex.Unlock()
-
 	apiUrls = urls
+	apiMutex.Unlock()
+	return nil
 }
 
 func GetAPIUrls() []string {
 	apiMutex.RLock()
 	defer apiMutex.RUnlock()
-
-	result := make([]string, len(apiUrls))
-	copy(result, apiUrls)
-
-	return result
-}
-
-func contains(slice []string, value string) bool {
-	return slices.Contains(slice, value)
+	return slices.Clone(apiUrls)
 }

@@ -39,16 +39,23 @@ func main() {
 	if err := settings.InitAdminCredentials(db); err != nil {
 		log.Fatal(err)
 	}
+	if err := settings.InitAPIUrls(db); err != nil {
+		log.Fatal(err)
+	}
+	jwtConfig, err := settings.LoadJWTConfig(db)
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	refreshJWT := auth.NewJWTManager(
-		env.JWTSecret,
-		env.RefreshJWTTTLSeconds,
+		jwtConfig.Secret,
+		jwtConfig.RefreshTTL,
 		auth.TokenTypeRefresh,
 	)
 
 	accessJWT := auth.NewJWTManager(
-		env.JWTSecret,
-		env.AccessJWTTTLSeconds,
+		jwtConfig.Secret,
+		jwtConfig.AccessTTL,
 		auth.TokenTypeAccess,
 	)
 
@@ -66,9 +73,7 @@ func main() {
 		log.Fatal(panel.ListenAndServe())
 	}()
 
-	port := strconv.Itoa(env.Port)
-	addr := net.JoinHostPort(env.Host, port)
-	settings.InitAPIUrls(port)
+	addr := net.JoinHostPort(env.Host, strconv.Itoa(env.Port))
 
 	gateway.StartPublisher(db)
 
