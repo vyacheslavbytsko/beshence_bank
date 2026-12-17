@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bank/internal/admin"
 	"bank/internal/api"
 	"bank/internal/api/versioning"
 	"bank/internal/auth"
@@ -11,8 +12,10 @@ import (
 	"bank/internal/settings"
 	"bank/internal/tls"
 	"log"
+	"net"
 	"net/http"
 	"os"
+	"strconv"
 	"time"
 
 	"github.com/gin-contrib/cors"
@@ -33,6 +36,9 @@ func main() {
 	if err := database.Migrate(db); err != nil {
 		log.Fatal(err)
 	}
+	if err := settings.InitAdminCredentials(db); err != nil {
+		log.Fatal(err)
+	}
 
 	refreshJWT := auth.NewJWTManager(
 		env.JWTSecret,
@@ -48,12 +54,20 @@ func main() {
 
 	router := newRouter(api.NewDependencies(db, refreshJWT, accessJWT))
 
-	port := os.Getenv("BANK_PORT")
-
-	if port == "" {
-		port = "27462"
+	panel := &http.Server{
+		Addr:         net.JoinHostPort(env.AdminHost, strconv.Itoa(env.AdminPort)),
+		Handler:      admin.NewHandler(db),
+		ReadTimeout:  10 * time.Second,
+		WriteTimeout: 15 * time.Second,
+		IdleTimeout:  time.Minute,
 	}
+	go func() {
+		log.Printf("admin panel: http://%s", panel.Addr)
+		log.Fatal(panel.ListenAndServe())
+	}()
 
+	port := strconv.Itoa(env.Port)
+	addr := net.JoinHostPort(env.Host, port)
 	settings.InitAPIUrls(port)
 
 	gateway.StartPublisher(db)
@@ -78,14 +92,14 @@ func main() {
 		}
 
 		server := &http.Server{
-			Addr:      ":" + port,
+			Addr:      addr,
 			Handler:   router,
 			TLSConfig: tlsConfig,
 		}
 
-		err = server.ListenAndServeTLS("", "")
+		log.Fatal(server.ListenAndServeTLS("", ""))
 	} else {
-		log.Fatal(router.Run(":" + port))
+		log.Fatal(router.Run(addr))
 	}
 }
 

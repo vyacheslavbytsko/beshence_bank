@@ -40,7 +40,7 @@ func TestRefreshPreflight(t *testing.T) {
 	}
 }
 
-func refreshTestDB(t *testing.T) *gorm.DB {
+func integrationTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 	dsn := os.Getenv("BANK_TEST_DATABASE_URL")
 	if dsn == "" {
@@ -50,7 +50,7 @@ func refreshTestDB(t *testing.T) *gorm.DB {
 	if err != nil {
 		t.Fatal(err)
 	}
-	schema := "refresh_test_" + strings.ReplaceAll(uuid.NewString(), "-", "")
+	schema := "bank_test_" + strings.ReplaceAll(uuid.NewString(), "-", "")
 	query := u.Query()
 	query.Set("search_path", schema)
 	u.RawQuery = query.Encode()
@@ -78,7 +78,7 @@ func refreshTestDB(t *testing.T) *gorm.DB {
 }
 
 func TestRefreshRotation(t *testing.T) {
-	db := refreshTestDB(t)
+	db := integrationTestDB(t)
 	secret := uuid.NewString()
 	refresh := auth.NewJWTManager(secret, time.Hour, auth.TokenTypeRefresh)
 	access := auth.NewJWTManager(secret, time.Minute*5, auth.TokenTypeAccess)

@@ -15,6 +15,13 @@ func PingV1(deps *api.Dependencies, versions []string) gin.HandlerFunc {
 			return
 		}
 
+		c.Header("Cache-Control", "no-store")
+		methods, err := settings.EnabledRegistrationMethods(deps.DB.WithContext(c.Request.Context()))
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"err": "REGISTRATION_SETTINGS_UNAVAILABLE"})
+			return
+		}
+
 		c.JSON(http.StatusOK, gin.H{
 			"err":  "0",
 			"ping": "beshence-bank-pong!",
@@ -28,7 +35,7 @@ func PingV1(deps *api.Dependencies, versions []string) gin.HandlerFunc {
 					"methods": []string{"usernameAndPassword"},
 				},
 				"register": gin.H{
-					"methods": []string{"usernameAndPassword"},
+					"methods": methods,
 				},
 			},
 		})

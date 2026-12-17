@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Beshence Bank Admin</title>
+  <script defer src="/panel.js"></script>
+</head>
+<body>
+  <h1>Beshence Bank Admin</h1>
+  <form id="login" method="post">
+    <p><label>Username <input id="username" autocomplete="username" required></label></p>
+    <p><label>Password <input id="password" type="password" autocomplete="current-password" required></label></p>
+    <button>Sign in</button>
+  </form>
+  <form id="registration" hidden method="post">
+    <fieldset>
+      <legend>Registration methods</legend>
+      <div id="methods"></div>
+      <p>Uncheck all methods to close registration.</p>
+      <button disabled>Save</button>
+      <button id="logout" type="button">Sign out</button>
+    </fieldset>
+  </form>
+  <p role="status" id="notice"></p>
+</body>
+</html>

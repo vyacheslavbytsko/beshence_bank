@@ -3,10 +3,11 @@ package auth
 import (
 	"bank/internal/api"
 	"bank/internal/auth"
+	"bank/internal/database/models"
+	"bank/internal/settings"
 	"errors"
 	"net/http"
-
-	"bank/internal/database/models"
+	"slices"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -24,6 +25,16 @@ func RegisterV1(deps *api.Dependencies) gin.HandlerFunc {
 				"err":    "UNKNOWN",
 				"errmsg": "auth is not configured",
 			})
+			return
+		}
+
+		methods, err := settings.EnabledRegistrationMethods(deps.DB.WithContext(c.Request.Context()))
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"err": "REGISTRATION_SETTINGS_UNAVAILABLE"})
+			return
+		}
+		if !slices.Contains(methods, settings.UsernameAndPassword) {
+			c.JSON(http.StatusForbidden, gin.H{"err": "REGISTRATION_METHOD_DISABLED"})
 			return
 		}
 
