@@ -2,8 +2,11 @@ services:
   beshence_bank:
     image: ghcr.io/beshence/bank:latest
     environment:
-      BANK_PORT: ${BANK_PORT}
-      BANK_DATABASE_URL: ${BANK_DATABASE_URL}
+      BANK_HOST: ${BANK_HOST:?BANK_HOST is required}
+      BANK_PORT: ${BANK_PORT:?BANK_PORT is required}
+      BANK_ADMIN_HOST: ${BANK_ADMIN_HOST:?BANK_ADMIN_HOST is required}
+      BANK_ADMIN_PORT: ${BANK_ADMIN_PORT:?BANK_ADMIN_PORT is required}
+      BANK_DATABASE_URL: ${BANK_DATABASE_URL:?BANK_DATABASE_URL is required}
       BANK_JWT_SECRET: ${BANK_JWT_SECRET}
       BANK_REFRESH_JWT_TTL_SECONDS: ${BANK_REFRESH_JWT_TTL_SECONDS}
       BANK_ACCESS_JWT_TTL_SECONDS: ${BANK_ACCESS_JWT_TTL_SECONDS}
